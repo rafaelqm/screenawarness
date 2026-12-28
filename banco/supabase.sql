@@ -54,6 +54,14 @@ create table if not exists public.alerts (
 );
 create index if not exists alerts_day on public.alerts (device_id, day);
 
+-- Períodos em que o monitoramento esteve rodando. O app dá sinal a cada 2 minutos.
+create table if not exists public.presence (
+  device_id   uuid not null references public.devices(id) on delete cascade,
+  started_at  timestamptz not null,
+  ended_at    timestamptz not null,
+  primary key (device_id, started_at)
+);
+
 -- Segredos ficam fora do schema público, que é o único exposto pela API.
 create schema if not exists private;
 revoke all on schema private from public, anon, authenticated;
@@ -71,6 +79,7 @@ alter table public.devices enable row level security;
 alter table public.apps    enable row level security;
 alter table public.usage   enable row level security;
 alter table public.alerts  enable row level security;
+alter table public.presence enable row level security;
 
 drop policy if exists devices_owner on public.devices;
 create policy devices_owner on public.devices for all to authenticated
@@ -89,12 +98,16 @@ drop policy if exists alerts_owner on public.alerts;
 create policy alerts_owner on public.alerts for select to authenticated
   using (device_id in (select id from public.devices where owner = (select auth.uid())));
 
-revoke all on public.devices, public.apps, public.usage, public.alerts from anon, authenticated;
+drop policy if exists presence_owner on public.presence;
+create policy presence_owner on public.presence for select to authenticated
+  using (device_id in (select id from public.devices where owner = (select auth.uid())));
+
+revoke all on public.devices, public.apps, public.usage, public.alerts, public.presence from anon, authenticated;
 grant select, delete on public.devices to authenticated;
 grant update (name, games_limit_weekday, games_limit_weekend, total_limit_weekday,
               total_limit_weekend, warn_before_minutes, repeat_minutes)
   on public.devices to authenticated;
-grant select on public.apps, public.usage, public.alerts to authenticated;
+grant select on public.apps, public.usage, public.alerts, public.presence to authenticated;
 grant update (category, limit_minutes) on public.apps to authenticated;
 
 -- ---------------------------------------------------------------- funções
@@ -229,6 +242,15 @@ begin
      set last_seen = now(), app_version = left(p_payload->>'version', 40)
    where id = v_id;
 
+  -- Continua o período atual ou, depois de 5 minutos sem sinal, abre outro.
+  update public.presence p set ended_at = now()
+   where p.device_id = v_id and p.ended_at > now() - interval '5 minutes'
+     and p.started_at = (select max(q.started_at) from public.presence q where q.device_id = v_id);
+  if not found then
+    insert into public.presence (device_id, started_at, ended_at) values (v_id, now(), now())
+    on conflict do nothing;
+  end if;
+
   return jsonb_build_object(
     'limits', (select to_jsonb(d) - 'id' - 'owner' - 'created_at' - 'paired_at' - 'last_seen' - 'app_version'
                  from public.devices d where d.id = v_id),
@@ -253,7 +275,12 @@ language sql stable security invoker set search_path = '' as $$
                 from public.usage where device_id = p_device and day between p_from and p_to),
     'alerts', (select coalesce(jsonb_agg(jsonb_build_object('at', at, 'day', day, 'kind', kind,
                'scope', scope, 'used_seconds', used_seconds, 'limit_minutes', limit_minutes) order by at), '[]')
-                from public.alerts where device_id = p_device and day between p_from and p_to))
+                from public.alerts where device_id = p_device and day between p_from and p_to),
+    -- Um dia de folga de cada lado: quem sabe o fuso horário é o navegador.
+    'presence', (select coalesce(jsonb_agg(jsonb_build_object('from', started_at, 'to', ended_at) order by started_at), '[]')
+                from public.presence where device_id = p_device
+                 and ended_at >= p_from::timestamptz - interval '1 day'
+                 and started_at < p_to::timestamptz + interval '2 days'))
 $$;
 
 revoke execute on all functions in schema private from public, anon, authenticated;
