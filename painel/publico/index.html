@@ -573,7 +573,12 @@ function phoneCard() {
   });
   const iphone = /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   async function draw() {
-    const on = await pushSubscription().catch(() => null);
+    let on = await pushSubscription().catch(() => null);
+    if (on) {
+      // Se o servidor não tem mais este aparelho, a inscrição não vale: oferece ligar de novo.
+      const known = await api("push_subscriptions?select=endpoint&endpoint=eq." + encodeURIComponent(on.endpoint)).catch(() => [on]);
+      if (!known.length) { await on.unsubscribe().catch(() => {}); on = null; }
+    }
     if (iphone && !navigator.standalone) {
       body.replaceChildren(h("p", {}, "Para receber notificações no iPhone, abra esta página no Safari, toque em Compartilhar e em Adicionar à Tela de Início. Depois entre pelo ícone novo."));
     } else if (!canPush) {

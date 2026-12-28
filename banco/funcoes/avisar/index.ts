@@ -5,6 +5,7 @@ import webpush from "npm:web-push@3.6.7";
 
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 2 });
 
+type Subscription = { endpoint: string; p256dh: string; auth: string; fresh: boolean };
 type Event = { owner: string; endpoint?: string; name?: string; kind: string; at: string };
 
 async function config() {
@@ -16,7 +17,7 @@ async function config() {
   return (await sql`select token, vapid_public, vapid_private from private.push_config`)[0];
 }
 
-async function send(c: Record<string, string>, s: Record<string, string>, event: Event) {
+async function send(c: Record<string, string>, s: Subscription, event: Event) {
   const { owner: _owner, endpoint: _endpoint, ...payload } = event;
   const r = webpush.generateRequestDetails(
     { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload),
@@ -24,10 +25,19 @@ async function send(c: Record<string, string>, s: Record<string, string>, event:
       vapidDetails: { subject: "https://screenawarness.vercel.app", publicKey: c.vapid_public, privateKey: c.vapid_private },
       TTL: 12 * 3600, urgency: "high",
     });
-  const res = await fetch(r.endpoint, { method: "POST", headers: r.headers as HeadersInit, body: r.body, signal: AbortSignal.timeout(10000) });
-  await res.body?.cancel();
+  // Uma inscrição recém-criada às vezes é recusada como se não existisse. Na primeira
+  // hora ela ganha outras tentativas e não é apagada.
+  const waits = s.fresh ? [3000, 8000] : [];
+  let res: Response, gone: boolean;
+  while (true) {
+    res = await fetch(r.endpoint, { method: "POST", headers: r.headers as HeadersInit, body: r.body, signal: AbortSignal.timeout(10000) });
+    await res.body?.cancel();
+    gone = res.status === 404 || res.status === 410;
+    if (!gone || !waits.length) break;
+    await new Promise((ok) => setTimeout(ok, waits.shift()));
+  }
   // O aparelho cancelou a inscrição ou desinstalou o app.
-  if (res.status === 404 || res.status === 410) await sql`delete from public.push_subscriptions where endpoint = ${s.endpoint}`;
+  if (gone && !s.fresh) await sql`delete from public.push_subscriptions where endpoint = ${s.endpoint}`;
   if (!res.ok) console.error("envio recusado", new URL(s.endpoint).host, res.status);
   return res.status;
 }
@@ -38,7 +48,7 @@ Deno.serve(async (req) => {
   const events: Event[] = await req.json();
   const jobs = [];
   for (const e of events) {
-    const subs = await sql`select endpoint, p256dh, auth from public.push_subscriptions
+    const subs = await sql<Subscription[]>`select endpoint, p256dh, auth, created_at > now() - interval '1 hour' as fresh from public.push_subscriptions
       where owner = ${e.owner} and (${e.endpoint ?? null}::text is null or endpoint = ${e.endpoint ?? null})`;
     for (const s of subs) {
       jobs.push(send(c, s, e).catch((err) => { console.error("falha no envio", new URL(s.endpoint).host, String(err)); return 0; }));
