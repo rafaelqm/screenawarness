@@ -71,6 +71,14 @@ label.f input, label.f select { display: block; width: 100%; margin-top: 4px; co
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 14px; }
 .error { color: var(--critical); margin: 10px 0 0; }
 .ok { color: var(--ink); margin: 10px 0 0; }
+/* Faixa de 24 horas com os períodos online. */
+.strip { position: relative; height: 16px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.strip i { position: absolute; top: 0; bottom: 0; min-width: 2px; background: var(--good); }
+.hours { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; margin: 4px 0 8px; }
+.state { display: flex; gap: 12px; align-items: flex-start; }
+.state::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--good); margin-top: 6px; flex: none; }
+.state.off::before { background: none; border: 3px solid var(--critical); }
+.state b, .state .muted { display: block; }
 .badge { font-size: 14px; color: var(--muted); }
 .badge::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--good); margin-right: 6px; }
 .badge.off::before { background: var(--warning); }

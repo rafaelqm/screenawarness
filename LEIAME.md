@@ -6,6 +6,7 @@ Conta o tempo de uso dos apps no Windows, mostra um aviso quando o limite passa 
 |---|---|
 | `TempoDeTela-Instalador.exe` | Instalador para o Windows 11 (64 bits), gerado por `app/compilar.sh` |
 | `painel/publico/index.html` | Painel dos pais, um arquivo só |
+| `banco/notificacoes.sql` e `banco/funcoes/avisar` | Notificações no celular |
 | `painel/publico/instalador.exe` e `.zip` | Cópias do instalador que o painel oferece para baixar |
 | `banco/supabase.sql` | Tabelas, permissões e funções do Supabase |
 | `app/` | Código do programa (Go) |
@@ -41,8 +42,18 @@ A conta do seu filho deve ser do tipo **padrão**, não administrador. Um admini
 
 Se o `servidor.json` baixado do painel estiver na mesma pasta do instalador, o código já vem preenchido. O servidor padrão do app fica em `app/servidor-padrao.json`.
 
+## Painel no celular e notificações
+
+- **Android (Chrome):** abra o painel, entre e, no cartão **Notificações** (fim da página), toque em **Instalar app** e em **Ligar notificações**.
+- **iPhone (Safari, iOS 16.4 ou mais novo):** toque em **Compartilhar > Adicionar à Tela de Início**, abra pelo ícone, entre e toque em **Ligar notificações**.
+- Ao ligar, chega uma notificação de confirmação. O aviso de online chega em até 1 minuto depois do primeiro sinal; o de offline, entre 5 e 6 minutos depois do último.
+- Sair da conta desliga as notificações naquele aparelho.
+
+Para montar em outro projeto do Supabase: publique a função `banco/funcoes/avisar` com o nome `avisar` e **Verify JWT desligado** (ela confere o próprio token), troque o endereço no início de `banco/notificacoes.sql`, rode esse arquivo no SQL Editor e depois `select private.send_push('[]')`, que cria as chaves de envio.
+
 ## Como a contagem funciona
 
+- O painel mostra **Online** enquanto o computador está ligado e o monitoramento rodando. Sem sinal por 5 minutos, passa a **Offline**: desligado, hibernando, sem internet ou monitoramento encerrado. O relatório do dia lista os horários em que esteve online.
 - Conta o app que está em primeiro plano. Música tocando atrás do jogo não conta.
 - Para depois de 5 minutos sem teclado, mouse ou controle de Xbox. Em tela cheia, espera 30 minutos, por causa de vídeos e outros controles.
 - Não conta tela bloqueada nem computador dormindo.

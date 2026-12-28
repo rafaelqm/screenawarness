@@ -174,11 +174,28 @@ function createReport(root, { load, limits }) {
     })));
   }
 
+  // Só o painel recebe os períodos; a página local não mostra este cartão.
+  function presenceCard(periods, day) {
+    const start = addDays(day, 0).getTime(), end = addDays(day, 1).getTime(); // meia-noite a meia-noite
+    const list = (periods || []).map((p) => [Math.max(start, new Date(p.from)), Math.min(end, new Date(p.to))])
+      .filter(([a, b]) => b >= a);
+    if (!list.length) return null;
+    const time = (t) => (t === end ? "24:00" : new Date(t).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }));
+    const pct = (t) => (100 * (t - start)) / (end - start);
+    return h("div", { class: "card" }, h("h2", {}, "Computador online"),
+      h("div", { class: "strip", "aria-hidden": "true" }, list.map(([a, b]) =>
+        h("i", { style: `left:${pct(a)}%;width:${pct(b) - pct(a)}%`, title: `${time(a)} às ${time(b)}` }))),
+      h("div", { class: "hours", "aria-hidden": "true" }, ["0h", "6h", "12h", "18h", "24h"].map((t) => h("span", {}, t))),
+      h("ul", { class: "alerts" }, list.map(([a, b]) => h("li", {}, `${time(a)} às ${time(b)}  `, h("span", { class: "muted" }, dur((b - a) / 1000))))),
+      h("p", { class: "muted" }, "Fora desses horários, o computador estava desligado, hibernando, sem internet ou com o monitoramento encerrado."));
+  }
+
   const empty = () => h("p", { class: "card muted" }, "Nenhum uso registrado neste período.");
 
   function dayView(data, day) {
     const s = summarize(data, iso(day), iso(day)), l = limits() || {};
-    if (!s.total) return [empty()];
+    const presence = presenceCard(data.presence, day);
+    if (!s.total) return [presence, empty()].filter(Boolean);
     const gl = isWeekend(day) ? l.games_limit_weekend : l.games_limit_weekday;
     const tl = isWeekend(day) ? l.total_limit_weekend : l.total_limit_weekday;
     const note = (v, lim) => !lim ? "sem limite" : v >= lim * 60 ? `passou do limite de ${dur(lim * 60)}` : `de ${dur(lim * 60)}`;
@@ -191,7 +208,7 @@ function createReport(root, { load, limits }) {
         tile("Jogos", dur(s.games), note(s.games, gl), gl && s.games / (gl * 60)),
         tile("Tempo total", dur(s.total), note(s.total, tl), tl && s.total / (tl * 60)),
         tile("Avisos de limite", String(over), over ? "veja os horários abaixo" : "nenhum neste dia")),
-      chartCard("Uso por hora", slots, "hora"), appList(s), alertCard(data.alerts, s, false)].filter(Boolean);
+      chartCard("Uso por hora", slots, "hora"), appList(s), presence, alertCard(data.alerts, s, false)].filter(Boolean);
   }
 
   function weekView(data, start, end) {
