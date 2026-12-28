@@ -58,8 +58,8 @@ async function renderConfig() {
     const key = h("input", { required: true, value: status.preset.key, placeholder: "sb_publishable_…" });
     const code = h("input", { required: true, value: status.preset.code, autocomplete: "off" });
     parts.push(onSubmit(h("form", { class: "card" }, h("h2", {}, "Conectar ao painel dos pais"),
-      h("p", { class: "muted" }, "Crie o computador no painel para receber o código. Os limites e tipos de app daqui são levados para lá, e passam a ser mudados só no painel."),
-      h("div", { class: "fields" }, field("Endereço do servidor", url), field("Chave publicável", key), field("Código do painel", code)),
+      h("p", { class: "muted" }, "Digite o código gerado no painel. O servidor já vem preenchido. Os limites e tipos de app daqui são levados para lá, e passam a ser mudados só no painel."),
+      h("div", { class: "fields" }, field("Código do painel", code), field("Endereço do servidor", url), field("Chave publicável", key)),
       h("button", { class: "primary" }, "Conectar")), async () => {
       await api("pair", { pin: needPin(), url: url.value, key: key.value, code: code.value });
       await renderConfig();

@@ -4,8 +4,9 @@ Conta o tempo de uso dos apps no Windows, mostra um aviso quando o limite passa 
 
 | Pasta ou arquivo | O que é |
 |---|---|
-| `TempoDeTela-Instalador.exe` | Instalador para o Windows 11 (64 bits) |
+| `TempoDeTela-Instalador.exe` | Instalador para o Windows 11 (64 bits), gerado por `app/compilar.sh` |
 | `painel/publico/index.html` | Painel dos pais, um arquivo só |
+| `painel/publico/instalador.exe` e `.zip` | Cópias do instalador que o painel oferece para baixar |
 | `banco/supabase.sql` | Tabelas, permissões e funções do Supabase |
 | `app/` | Código do programa (Go) |
 
@@ -19,7 +20,7 @@ Conta o tempo de uso dos apps no Windows, mostra um aviso quando o limite passa 
 
 ## 2. Abrir o painel
 
-Abra `painel/publico/index.html` no navegador, entre com seu usuário. Em **Adicionar computador**, dê um nome e clique em **Gerar código**. Baixe também o `servidor.json`.
+Abra `painel/publico/index.html` no navegador, entre com seu usuário. Em **Adicionar computador**, dê um nome e clique em **Gerar código**.
 
 ### Publicar na Vercel
 
@@ -31,12 +32,14 @@ O endereço da Vercel é público, mas sem o seu login ninguém vê dados: quem 
 ## 3. Instalar no computador do filho
 
 1. Entre no Windows **com a conta do seu filho**.
-2. Copie `TempoDeTela-Instalador.exe` e `servidor.json` para a mesma pasta e execute o instalador. O Windows pede a senha de um administrador.
-3. No fim, deixe marcado **Abrir e configurar agora**. Crie o PIN dos pais, confira o código e clique em **Conectar**.
+2. Baixe `https://screenawarness.vercel.app/instalador.exe` (ou `instalador.zip`, com instruções) e execute. Não precisa entrar no painel nesse computador. O Windows pede a senha de um administrador.
+3. No fim, deixe marcado **Abrir e configurar agora**. Crie o PIN dos pais, digite o código do painel e clique em **Conectar**.
 
 O instalador não tem assinatura digital, então o SmartScreen pode mostrar "O Windows protegeu o computador": clique em **Mais informações > Executar assim mesmo**. Se o Controle Inteligente de Aplicativos estiver ligado, ele pode bloquear o programa sem dar essa opção, e não há como liberar um app só: é preciso desligá-lo em Segurança do Windows > Controle de aplicativos e do navegador.
 
 A conta do seu filho deve ser do tipo **padrão**, não administrador. Um administrador pode desinstalar o programa.
+
+Se o `servidor.json` baixado do painel estiver na mesma pasta do instalador, o código já vem preenchido. O servidor padrão do app fica em `app/servidor-padrao.json`.
 
 ## Como a contagem funciona
 

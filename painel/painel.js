@@ -139,19 +139,26 @@ function addForm() {
 
 function codeCard(device) {
   return onSubmit(h("form", { class: "card", "data-code": true }, h("h2", {}, "Conectar o computador"),
-    h("p", { class: "muted" }, "O código vale por 24 horas e só pode ser usado uma vez."), h("button", { class: "primary" }, "Gerar código")),
+    h("p", { class: "muted" }, "O código vale por 24 horas e só pode ser usado uma vez."), downloads(), h("button", { class: "primary" }, "Gerar código")),
   async () => {
     const r = await rpc("create_pair_code", { p_device: device.id });
     main.querySelector("[data-code]").replaceWith(codeView(r.code));
   });
 }
 
+function downloads() {
+  return h("p", {}, "Instalador para Windows 11: ", h("a", { href: "instalador.exe" }, "baixar .exe"), " ou ",
+    h("a", { href: "instalador.zip" }, "baixar .zip com instruções"));
+}
+
 function codeView(code) {
   const file = URL.createObjectURL(new Blob([JSON.stringify({ ...server, code }, null, 2)], { type: "application/json" }));
   return h("div", { class: "card", "data-code": true }, h("h2", {}, "Código de conexão"),
     h("p", { class: "code" }, code.slice(0, 4) + "-" + code.slice(4)),
-    h("p", { class: "muted" }, "Vale por 24 horas. Para não digitar nada, baixe o arquivo e deixe-o na mesma pasta do instalador antes de instalar."),
-    h("div", { class: "row" }, h("a", { href: file, download: "servidor.json" }, "Baixar servidor.json"),
+    h("p", { class: "muted" }, "Vale por 24 horas. Digite-o no computador do seu filho depois de instalar."),
+    downloads(),
+    h("p", { class: "muted" }, "Para não digitar nada, baixe também o ", h("a", { href: file, download: "servidor.json" }, "servidor.json"), " e deixe-o na mesma pasta do instalador."),
+    h("div", { class: "row" },
       h("button", { onclick: () => home().catch(fail) }, "Já conectei")));
 }
 

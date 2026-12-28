@@ -1,0 +1,20 @@
+TEMPO DE TELA: COMO INSTALAR
+
+Antes, no painel (https://screenawarness.vercel.app), dê um nome ao computador
+e clique em "Gerar código". O código vale por 24 horas.
+
+1. Entre no Windows com a conta do seu filho.
+2. Extraia este arquivo .zip para uma pasta (botão direito > Extrair tudo).
+3. Abra o TempoDeTela-Instalador.exe. O Windows pede a senha de um administrador.
+4. No fim, deixe marcado "Abrir e configurar agora".
+5. Crie o PIN dos pais, digite o código do painel e clique em "Conectar".
+
+SE O WINDOWS MOSTRAR UM ALERTA
+O instalador não tem assinatura digital. Em "O Windows protegeu o computador",
+clique em "Mais informações" e em "Executar assim mesmo". Se o Controle
+Inteligente de Aplicativos bloquear sem dar opção, só é possível instalar
+desligando-o em Segurança do Windows > Controle de aplicativos e do navegador.
+
+IMPORTANTE
+A conta do seu filho deve ser do tipo padrão. Um administrador consegue
+desinstalar o programa.

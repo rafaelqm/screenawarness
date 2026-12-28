@@ -21,6 +21,7 @@ main { padding-top: 20px; padding-bottom: 60px; }
 .top strong { font-size: 18px; margin-right: auto; }
 h2 { font-size: 17px; margin: 0 0 12px; }
 p { margin: 0 0 12px; }
+a { color: var(--accent); }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin-bottom: 16px; }
 .muted { color: var(--muted); font-size: 14px; }
 .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }

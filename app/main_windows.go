@@ -24,6 +24,11 @@ import (
 //go:embed web
 var webFiles embed.FS
 
+// Servidor usado quando não há servidor.json ao lado do programa.
+//
+//go:embed servidor-padrao.json
+var defaultServer []byte
+
 //go:embed icone.ico
 var icon []byte
 
@@ -144,6 +149,9 @@ func dataDir() string {
 }
 
 func readPreset() (p core.Preset) {
+	if err := json.Unmarshal(defaultServer, &p); err != nil {
+		log.Print("servidor-padrao.json: ", err)
+	}
 	exe, err := os.Executable()
 	if err != nil {
 		return
