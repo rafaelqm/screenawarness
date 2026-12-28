@@ -1,0 +1,12 @@
+# Contém o código de conexão de um computador
+servidor.json
+
+# Segredos e configurações locais
+.env*
+.vercel/
+
+# Gerados por app/compilar.sh
+*.exe
+app/instalador/gerado/
+
+.DS_Store
